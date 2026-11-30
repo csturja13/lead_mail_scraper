@@ -1,3 +1,6 @@
+# lead_mail_scraper
+Scrapes email, company name and other informantions...
+
 # Lead Generation Tool
 
 Local B2B lead generation and web scraping app (FastAPI, PostgreSQL, React).
