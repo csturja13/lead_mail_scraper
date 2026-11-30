@@ -1,0 +1,17 @@
+# Web API
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+
+# PostgreSQL driver (psycopg 3; "binary" avoids compiling on Windows)
+psycopg[binary]>=3.2,<4.0
+
+# Reads settings from the .env file
+python-dotenv>=1.0,<2.0
+
+# Scraping (used from Phase 3)
+requests>=2.32,<3.0
+beautifulsoup4>=4.12,<5.0
+playwright>=1.47,<2.0
+
+# Data processing and CSV export (used from Phase 8)
+pandas>=2.2
