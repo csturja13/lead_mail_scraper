@@ -12,6 +12,8 @@ python-dotenv>=1.0,<2.0
 requests>=2.32,<3.0
 beautifulsoup4>=4.12,<5.0
 playwright>=1.47,<2.0
+# robots.txt parser (supports the * and $ wildcards)
+protego>=0.3
 
 # Data processing and CSV export (used from Phase 8)
 pandas>=2.2

@@ -16,6 +16,10 @@ class Settings:
     db_name: str
     db_user: str
     db_password: str
+    user_agent: str
+    request_timeout: float  # seconds
+    request_delay: float    # minimum seconds between requests to one host
+    max_page_bytes: int
 
 
 def load_settings() -> Settings:
@@ -26,6 +30,10 @@ def load_settings() -> Settings:
         db_user=os.getenv("DB_USER", "postgres"),
         # No default: a password must never be written in the code.
         db_password=os.getenv("DB_PASSWORD", ""),
+        user_agent=os.getenv("SCRAPER_USER_AGENT", "LeadGenTool/0.1"),
+        request_timeout=float(os.getenv("SCRAPER_TIMEOUT", "10")),
+        request_delay=float(os.getenv("SCRAPER_DELAY", "2")),
+        max_page_bytes=int(os.getenv("SCRAPER_MAX_BYTES", "2000000")),
     )
 
 
