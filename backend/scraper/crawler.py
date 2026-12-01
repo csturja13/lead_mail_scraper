@@ -141,7 +141,7 @@ class Fetcher:
                     continue
                 if status != 200:
                     # No retries and no workarounds for 401, 403, 429, etc.
-                    raise FetchError(f"HTTP {status}: {url}")
+                    raise FetchError(f"HTTP {status}: {url}", status)
 
                 header = Message()
                 header["content-type"] = response.headers.get("Content-Type", "")

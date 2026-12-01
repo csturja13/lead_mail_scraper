@@ -20,6 +20,9 @@ class Settings:
     request_timeout: float  # seconds
     request_delay: float    # minimum seconds between requests to one host
     max_page_bytes: int
+    max_pages_per_site: int
+    max_crawl_depth: int    # 0 = only the given URLs
+    concurrency: int        # websites crawled at the same time
 
 
 def load_settings() -> Settings:
@@ -34,6 +37,9 @@ def load_settings() -> Settings:
         request_timeout=float(os.getenv("SCRAPER_TIMEOUT", "10")),
         request_delay=float(os.getenv("SCRAPER_DELAY", "2")),
         max_page_bytes=int(os.getenv("SCRAPER_MAX_BYTES", "2000000")),
+        max_pages_per_site=int(os.getenv("SCRAPER_MAX_PAGES", "5")),
+        max_crawl_depth=int(os.getenv("SCRAPER_MAX_DEPTH", "1")),
+        concurrency=int(os.getenv("SCRAPER_CONCURRENCY", "3")),
     )
 
 
