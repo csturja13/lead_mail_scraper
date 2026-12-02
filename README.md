@@ -8,6 +8,7 @@ Local B2B lead generation and web scraping app (FastAPI, PostgreSQL, React).
 - Phase 3: safe page fetching and basic parsing
 - Phase 4: email, phone, name and social link extraction
 - Phase 5: contact page discovery, crawl limits, deduplication, cleaning
+- Phase 6: REST API and background scraping jobs
 
 ## Run the backend (PowerShell)
     cd backend

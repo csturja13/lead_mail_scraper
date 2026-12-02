@@ -118,9 +118,14 @@ def get_company(conn: Connection, company_id: int) -> dict | None:
 
 
 def list_companies(
-    conn: Connection, search: str | None = None, page: int = 1, page_size: int = 20
+    conn: Connection, search: str | None = None, has_email: bool | None = None,
+    page: int = 1, page_size: int = 20,
 ) -> dict:
-    """One page of companies, newest first, with an optional text search."""
+    """One page of companies, newest first.
+
+    search:    text found in the name, domain, industry, location or an email
+    has_email: True = only companies with emails, False = only without
+    """
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
 
@@ -135,16 +140,26 @@ def list_companies(
         )
         pattern = f"%{escaped}%"
 
-    # A fixed piece of SQL written by us; the user's text stays a parameter.
+    # A fixed piece of SQL written by us; the user's input stays a parameter.
     where = """
-        WHERE %(pattern)s::text IS NULL
-           OR name     ILIKE %(pattern)s
-           OR domain   ILIKE %(pattern)s
-           OR industry ILIKE %(pattern)s
-           OR location ILIKE %(pattern)s
+        WHERE (
+            %(pattern)s::text IS NULL
+            OR companies.name     ILIKE %(pattern)s
+            OR companies.domain   ILIKE %(pattern)s
+            OR companies.industry ILIKE %(pattern)s
+            OR companies.location ILIKE %(pattern)s
+            OR EXISTS (SELECT 1 FROM company_emails e
+                       WHERE e.company_id = companies.id
+                         AND e.email ILIKE %(pattern)s)
+        ) AND (
+            %(has_email)s::boolean IS NULL
+            OR EXISTS (SELECT 1 FROM company_emails e2
+                       WHERE e2.company_id = companies.id) = %(has_email)s
+        )
     """
     params = {
         "pattern": pattern,
+        "has_email": has_email,
         "limit": page_size,
         "offset": (page - 1) * page_size,
     }
@@ -153,8 +168,16 @@ def list_companies(
         "SELECT count(*) AS total FROM companies " + where, params
     ).fetchone()["total"]
     items = conn.execute(
-        "SELECT * FROM companies " + where
-        + " ORDER BY created_at DESC, id DESC LIMIT %(limit)s OFFSET %(offset)s",
+        """
+        SELECT companies.*,
+               (SELECT count(*) FROM company_emails e3
+                WHERE e3.company_id = companies.id) AS email_count,
+               (SELECT count(*) FROM company_phones p
+                WHERE p.company_id = companies.id) AS phone_count
+        FROM companies
+        """ + where
+        + " ORDER BY companies.created_at DESC, companies.id DESC"
+        + " LIMIT %(limit)s OFFSET %(offset)s",
         params,
     ).fetchall()
     return {"items": items, "total": total, "page": page, "page_size": page_size}

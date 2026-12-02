@@ -23,6 +23,7 @@ class Settings:
     max_pages_per_site: int
     max_crawl_depth: int    # 0 = only the given URLs
     concurrency: int        # websites crawled at the same time
+    cors_origins: tuple[str, ...]  # websites allowed to call the API
 
 
 def load_settings() -> Settings:
@@ -40,6 +41,11 @@ def load_settings() -> Settings:
         max_pages_per_site=int(os.getenv("SCRAPER_MAX_PAGES", "5")),
         max_crawl_depth=int(os.getenv("SCRAPER_MAX_DEPTH", "1")),
         concurrency=int(os.getenv("SCRAPER_CONCURRENCY", "3")),
+        cors_origins=tuple(
+            origin.strip() for origin in os.getenv(
+                "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+            ).split(",") if origin.strip()
+        ),
     )
 
 

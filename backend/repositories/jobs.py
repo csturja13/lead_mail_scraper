@@ -67,3 +67,25 @@ def get_job(conn: Connection, job_id: int) -> dict | None:
         (job_id,),
     ).fetchall()
     return job
+
+
+def mark_interrupted_jobs(conn: Connection) -> int:
+    """Fail jobs left 'pending' or 'running' by a server that stopped.
+
+    Background tasks live in memory, so a restart loses them. Returns the
+    number of jobs that were marked as failed.
+    """
+    rows = conn.execute(
+        "UPDATE scraping_jobs SET status = 'failed', finished_at = now(), "
+        "error_message = 'Interrupted: the server stopped while this job was "
+        "unfinished' WHERE status IN ('pending', 'running') RETURNING id"
+    ).fetchall()
+    if not rows:
+        return 0
+    conn.execute(
+        "UPDATE scraping_sources SET status = 'skipped', "
+        "error_message = 'Job was interrupted' "
+        "WHERE status = 'pending' AND job_id = ANY(%s)",
+        ([row["id"] for row in rows],),
+    )
+    return len(rows)
