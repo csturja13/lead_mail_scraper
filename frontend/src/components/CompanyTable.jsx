@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { errorMessage, getCompanies } from "../api";
+import { errorMessage, exportCsv, getCompanies } from "../api";
 import SafeLink from "./SafeLink";
 
 const PAGE_SIZE = 20;
@@ -13,6 +13,7 @@ export default function CompanyTable({ refreshKey, onSelect }) {
   const [data, setData] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [exporting, setExporting] = useState(false);
   const lastKey = useRef(refreshKey);
 
   // Wait until the user stops typing before searching.
@@ -64,6 +65,32 @@ export default function CompanyTable({ refreshKey, onSelect }) {
 
   const totalPages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
 
+  // Download the CSV for the companies matching the current filters.
+  async function handleExport() {
+    setExporting(true);
+    setError(null);
+    try {
+      const params = {};
+      if (search) params.search = search;
+      if (emailFilter) params.has_email = emailFilter;
+      const blob = await exportCsv(params);
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      // "en-CA" prints the local date as YYYY-MM-DD.
+      link.download = `companies_${new Date().toLocaleDateString("en-CA")}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="card">
       <h2>Companies</h2>
@@ -88,6 +115,13 @@ export default function CompanyTable({ refreshKey, onSelect }) {
           <option value="true">With email</option>
           <option value="false">Without email</option>
         </select>
+        <button
+          onClick={handleExport}
+          disabled={exporting || data.total === 0}
+          title="Downloads all companies matching the search and filter, not only this page"
+        >
+          {exporting ? "Exporting…" : "Export CSV"}
+        </button>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}

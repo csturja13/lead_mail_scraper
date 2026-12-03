@@ -20,6 +20,24 @@ export const getCompany = (id) =>
 
 export const deleteCompany = (id) => client.delete(`/api/companies/${id}`);
 
+// Downloads every company matching the filters (not just the current page).
+export const exportCsv = (params) =>
+  client
+    .get("/api/export/csv", { params, responseType: "blob", timeout: 60000 })
+    .then((r) => r.data)
+    .catch(async (error) => {
+      // A "blob" download also returns error messages as a blob.
+      // Read the JSON text out of it so errorMessage() can show it.
+      if (error.response?.data instanceof Blob) {
+        try {
+          error.response.data = JSON.parse(await error.response.data.text());
+        } catch {
+          /* keep the original error */
+        }
+      }
+      throw error;
+    });
+
 export const getStats = () =>
   client.get("/api/dashboard/stats").then((r) => r.data);
 

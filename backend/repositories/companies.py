@@ -117,18 +117,15 @@ def get_company(conn: Connection, company_id: int) -> dict | None:
     return company
 
 
-def list_companies(
-    conn: Connection, search: str | None = None, has_email: bool | None = None,
-    page: int = 1, page_size: int = 20,
-) -> dict:
-    """One page of companies, newest first.
+MAX_EXPORT_ROWS = 50_000
+
+
+def _build_filter(search: str | None, has_email: bool | None) -> tuple[str, dict]:
+    """The WHERE clause shared by the list and the CSV export.
 
     search:    text found in the name, domain, industry, location or an email
     has_email: True = only companies with emails, False = only without
     """
-    page = max(page, 1)
-    page_size = min(max(page_size, 1), 100)
-
     pattern = None
     if _clean(search):
         # Treat % and _ typed by the user as ordinary characters.
@@ -157,12 +154,18 @@ def list_companies(
                        WHERE e2.company_id = companies.id) = %(has_email)s
         )
     """
-    params = {
-        "pattern": pattern,
-        "has_email": has_email,
-        "limit": page_size,
-        "offset": (page - 1) * page_size,
-    }
+    return where, {"pattern": pattern, "has_email": has_email}
+
+
+def list_companies(
+    conn: Connection, search: str | None = None, has_email: bool | None = None,
+    page: int = 1, page_size: int = 20,
+) -> dict:
+    """One page of companies, newest first."""
+    page = max(page, 1)
+    page_size = min(max(page_size, 1), 100)
+    where, params = _build_filter(search, has_email)
+    params = {**params, "limit": page_size, "offset": (page - 1) * page_size}
 
     total = conn.execute(
         "SELECT count(*) AS total FROM companies " + where, params
@@ -181,6 +184,35 @@ def list_companies(
         params,
     ).fetchall()
     return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
+def export_companies(
+    conn: Connection, search: str | None = None, has_email: bool | None = None,
+    limit: int = MAX_EXPORT_ROWS,
+) -> list[dict]:
+    """Every matching company (up to `limit`) with ALL its emails and phones.
+
+    "emails" and "phones" are Python lists, so nothing is lost when a
+    company has several. Newest companies come first.
+    """
+    where, params = _build_filter(search, has_email)
+    params = {**params, "limit": limit}
+    return conn.execute(
+        """
+        SELECT companies.name, companies.website_url, companies.location,
+               companies.address, companies.industry, companies.description,
+               companies.contact_page_url, companies.source_url,
+               COALESCE((SELECT array_agg(em.email ORDER BY em.id)
+                         FROM company_emails em
+                         WHERE em.company_id = companies.id), ARRAY[]::text[]) AS emails,
+               COALESCE((SELECT array_agg(ph.phone ORDER BY ph.id)
+                         FROM company_phones ph
+                         WHERE ph.company_id = companies.id), ARRAY[]::text[]) AS phones
+        FROM companies
+        """ + where
+        + " ORDER BY companies.created_at DESC, companies.id DESC LIMIT %(limit)s",
+        params,
+    ).fetchall()
 
 
 def delete_company(conn: Connection, company_id: int) -> bool:

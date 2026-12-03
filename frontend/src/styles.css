@@ -73,7 +73,7 @@ button.link { padding: 0; border: 0; background: none; color: var(--primary); te
 button.danger { color: var(--danger); border-color: var(--danger); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .error { color: var(--danger); margin: 0 0 12px; }
-.filters { display: grid; grid-template-columns: 1fr 180px; gap: 12px; margin-bottom: 12px; }
+.filters { display: grid; grid-template-columns: 1fr 180px auto; gap: 12px; margin-bottom: 12px; }
 .filters input, .filters select { margin-top: 0; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }

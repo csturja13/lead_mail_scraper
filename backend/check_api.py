@@ -33,7 +33,8 @@ def check(condition: bool, label: str) -> None:
 def cleanup(job_ids: list[int]) -> None:
     with get_connection() as conn:
         conn.execute("DELETE FROM companies WHERE domain = %s", (DOMAIN,))
-        conn.execute("DELETE FROM scraping_jobs WHERE id = ANY(%s)", (job_ids,))
+        if job_ids:
+            conn.execute("DELETE FROM scraping_jobs WHERE id = ANY(%s)", (job_ids,))
 
 
 def run(client: TestClient, job_ids: list[int]) -> None:
@@ -144,6 +145,7 @@ def run(client: TestClient, job_ids: list[int]) -> None:
 if __name__ == "__main__":
     original_fetcher = scraping_service.Fetcher
     created: list[int] = []
+    cleanup([])  # remove test data left behind by an earlier interrupted run
     try:
         with TestClient(app) as client:  # "with" also runs the startup code
             run(client, created)

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from config import settings
 from database import check_connection, get_connection
 from repositories import jobs
-from routers import companies, dashboard, scraping
+from routers import companies, dashboard, export, scraping
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Lead Generation Tool", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Lead Generation Tool", version="1.0.0", lifespan=lifespan)
 
 # Lets the React app (another origin, localhost:5173) call this API.
 app.add_middleware(
@@ -42,6 +42,7 @@ app.add_middleware(
 app.include_router(scraping.router)
 app.include_router(companies.router)
 app.include_router(dashboard.router)
+app.include_router(export.router)
 
 
 @app.exception_handler(psycopg.OperationalError)
