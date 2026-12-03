@@ -9,8 +9,14 @@ Local B2B lead generation and web scraping app (FastAPI, PostgreSQL, React).
 - Phase 4: email, phone, name and social link extraction
 - Phase 5: contact page discovery, crawl limits, deduplication, cleaning
 - Phase 6: REST API and background scraping jobs
+- Phase 7: React dashboard
 
 ## Run the backend (PowerShell)
     cd backend
     .\.venv\Scripts\Activate.ps1
     uvicorn main:app --reload
+
+## Run the frontend (second PowerShell window)
+    cd frontend
+    npm install        # first time only
+    npm run dev        # http://localhost:5173
